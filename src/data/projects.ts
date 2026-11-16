@@ -1,8 +1,14 @@
 import type { Project } from '../types/project'
+import taskforgeArchitecture from '../assets/projects/taskforge-architecture.png'
+import flagbitArchitecture from '../assets/projects/flagbit-architecture.png'
 
 export const projects: Project[] = [
   {
     slug: 'taskforge',
+    coverImage: {
+      src: taskforgeArchitecture,
+      alt: 'TaskForge architecture overview with a central server, external workers, and database.',
+    },
     name: 'TaskForge',
     category: 'Background Job System',
     summary:
@@ -16,6 +22,10 @@ export const projects: Project[] = [
   },
   {
     slug: 'flagbit',
+    coverImage: {
+      src: flagbitArchitecture,
+      alt: 'Flagbit architecture overview with clients, API, evaluation components, and database.',
+    },
     name: 'Flagbit',
     category: 'Feature Flag Service',
     summary:
