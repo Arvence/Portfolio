@@ -11,14 +11,26 @@
     <title>Portfolio</title>
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link
+      id="portfolio-fonts"
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       media="print"
-      onload="this.media = 'all'"
+      onload="
+        this.media = 'all'
+        this.dataset.state = 'ready'
+      "
+      onerror="this.dataset.state = 'fallback'"
     />
     <style>
+      @property --startup-value {
+        syntax: '<integer>';
+        inherits: true;
+        initial-value: 0;
+      }
+
       html {
         background: #0c0d0f;
+        scrollbar-gutter: stable;
       }
 
       html[data-startup]:not([data-startup='exiting']),
@@ -45,7 +57,9 @@
         color: var(--color-text-primary, #f5f5f5);
         font-family: 'Lexend', 'Segoe UI', sans-serif;
         text-align: center;
-        transition: opacity 180ms ease-out;
+        transition:
+          opacity 180ms ease-out,
+          --startup-value 160ms ease-out;
       }
 
       #startup-loader[hidden] {
@@ -65,7 +79,6 @@
         line-height: 1;
       }
 
-      #startup-status,
       #startup-error {
         margin: 0;
         color: var(--color-text-secondary, #a0a4ab);
@@ -73,13 +86,20 @@
         line-height: 1.6;
       }
 
-      #startup-loader .startup-cue {
-        display: block;
-        width: 4rem;
-        height: 2px;
-        margin: 1.25rem auto 0;
+      #startup-progress {
+        width: min(10rem, 60vw);
+        height: 3px;
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #30333a;
+      }
+
+      #startup-progress-fill {
+        width: calc(var(--startup-value, 0) * 1%);
+        height: 100%;
         background: var(--color-text-muted, #80868f);
-        animation: startup-pulse 1.2s ease-in-out infinite alternate;
+        transition-property: none;
       }
 
       #startup-retry {
@@ -99,24 +119,13 @@
       html[data-startup='exiting'] #startup-loader {
         opacity: 0;
         pointer-events: none;
-      }
-
-      @keyframes startup-pulse {
-        from {
-          opacity: 0.3;
-        }
-        to {
-          opacity: 1;
-        }
+        transition-property: opacity;
       }
 
       @media (prefers-reduced-motion: reduce) {
-        #startup-loader {
+        #startup-loader,
+        html[data-startup='exiting'] #startup-loader {
           transition: none;
-        }
-
-        #startup-loader .startup-cue {
-          animation: none;
         }
       }
     </style>
@@ -125,9 +134,8 @@
     <div id="startup-loader" hidden>
       <div class="startup-content">
         <p class="startup-monogram" aria-hidden="true">AS</p>
-        <div id="startup-status" role="status" aria-live="polite" aria-atomic="true">
-          Loading portfolio
-          <span class="startup-cue" aria-hidden="true"></span>
+        <div id="startup-progress" role="progressbar" aria-label="Portfolio loading progress" aria-valuenow="0">
+          <div id="startup-progress-fill"></div>
         </div>
         <div id="startup-error" hidden>
           <p>The portfolio could not load. Please try again.</p>
@@ -139,7 +147,7 @@
               display: grid;
             }
 
-            #startup-status {
+            #startup-progress {
               display: none;
             }
           </style>
@@ -157,21 +165,24 @@
           loader.hidden = false
           document.documentElement.dataset.startup = 'loading'
         }, 200)
-        const fallbackTimer = window.setTimeout(showError, 10000)
+        const fallbackTimer = window.setTimeout(reportError, 20000)
+
+        function reportError() {
+          document.dispatchEvent(new Event('portfolio:startup-error'))
+        }
 
         function showError() {
-          window.clearTimeout(showTimer)
-          window.clearTimeout(fallbackTimer)
+          cleanup()
           loader.hidden = false
           document.documentElement.dataset.startup = 'error'
-          document.getElementById('startup-status').hidden = true
+          document.getElementById('startup-progress').hidden = true
           const error = document.getElementById('startup-error')
           error.hidden = false
           error.setAttribute('role', 'alert')
         }
 
         function handleScriptError(event) {
-          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') showError()
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') reportError()
         }
 
         function cleanup() {

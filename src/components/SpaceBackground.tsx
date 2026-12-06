@@ -272,7 +272,16 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
     const nebula = nebulaRef.current
     const canvas = starsRef.current
     const context = canvas?.getContext('2d')
-    if (!nebula || !canvas || !context) return
+    function markReady() {
+      if (!nebula) return
+      nebula.dataset.ready = 'true'
+      nebula.dispatchEvent(new Event('portfolio:background-ready'))
+    }
+
+    if (!nebula || !canvas || !context) {
+      markReady()
+      return
+    }
 
     const seed = seedRef.current ?? Math.floor(Math.random() * 4294967296)
     seedRef.current = seed
@@ -287,6 +296,7 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
     let reducedMotion = motion.matches
     let resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
     let frame = 0
+    let disposed = false
     let resizeTimer = 0
     let width = 0
     let height = 0
@@ -362,7 +372,7 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
         if (satellite) drawAtDepth(0.6, () => drawSatellite(context!, satellite!, width, height, elapsed))
       }
       if (reducedMotion) planetOpacity = planetVisibleRef.current ? 1 : 0
-      planets.draw(context!, { width, height, travel }, elapsed, planetOpacity, reducedMotion)
+      planets.draw(context!, { width, height, travel }, elapsed, planetOpacity)
     }
 
     function animate(time: number) {
@@ -390,9 +400,9 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
       reducedMotion = motion.matches
       updateScroll()
       if (reducedMotion) travel = 0
-      if (document.hidden) return
+      if (document.hidden && !document.getElementById('startup-loader')) return
       paint()
-      if (!reducedMotion && !document.getElementById('startup-loader')) {
+      if (!document.hidden && !reducedMotion && !document.getElementById('startup-loader')) {
         frame = window.requestAnimationFrame(animate)
       }
     }
@@ -429,6 +439,14 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
 
     repaintRef.current = syncAnimation
     resize()
+    void planets.ready.then(
+      () => {
+        if (!disposed) markReady()
+      },
+      () => {
+        if (!disposed) document.dispatchEvent(new Event('portfolio:startup-error'))
+      },
+    )
     window.addEventListener('resize', scheduleResize)
     window.addEventListener('scroll', updateScroll, { passive: true })
     motion.addEventListener('change', syncAnimation)
@@ -437,6 +455,8 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
     document.addEventListener('portfolio:startup-complete', syncAnimation)
 
     return () => {
+      disposed = true
+      delete nebula.dataset.ready
       triggerRef.current = null
       repaintRef.current = null
       window.cancelAnimationFrame(frame)
@@ -455,7 +475,7 @@ export default function SpaceBackground({ ref, planetVisible }: SpaceBackgroundP
 
   return (
     <div className="space-background" aria-hidden="true">
-      <div ref={nebulaRef} />
+      <div ref={nebulaRef} data-startup-background />
       <canvas ref={starsRef} />
     </div>
   )

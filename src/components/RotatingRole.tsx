@@ -15,22 +15,23 @@ const NEXT_ROLE_DELAY_MS = 350
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 export default function RotatingRole() {
-  const [text, setText] = useState('')
+  const [text, setText] = useState<string>(ROLES[0])
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches)
 
   useEffect(() => {
     const media = window.matchMedia(REDUCED_MOTION_QUERY)
     let timer: number | undefined
     let roleIndex = 0
-    let characterCount = 0
-    let deleting = false
+    let characterCount = ROLES[0].length
+    let deleting = true
+    let delay = HOLD_DURATION_MS
 
     function tick() {
       const role = ROLES[roleIndex] ?? ROLES[0]
       characterCount += deleting ? -1 : 1
       setText(role.slice(0, characterCount))
 
-      let delay = deleting ? DELETE_DELAY_MS : TYPE_DELAY_MS
+      delay = deleting ? DELETE_DELAY_MS : TYPE_DELAY_MS
       if (!deleting && characterCount === role.length) {
         deleting = true
         delay = HOLD_DURATION_MS
@@ -46,7 +47,7 @@ export default function RotatingRole() {
     function resume() {
       window.clearTimeout(timer)
       if (media.matches || document.hidden || document.getElementById('startup-loader')) return
-      timer = window.setTimeout(tick, TYPE_DELAY_MS)
+      timer = window.setTimeout(tick, delay)
     }
 
     function handleMotionChange() {

@@ -190,7 +190,6 @@ export function createPlanetScene(seed: number, onReady?: () => void) {
   const moon = createSphere({ ...earthConfig, name: 'moon', tilt: 0, phase: 0, period: 180 })
   const controller = new AbortController()
   let textures: Awaited<ReturnType<typeof loadSolarTextures>> = {}
-  let readyAt: number | undefined
   const ready = loadSolarTextures(controller.signal).then((loaded) => {
     if (controller.signal.aborted) return
     textures = loaded
@@ -199,10 +198,8 @@ export function createPlanetScene(seed: number, onReady?: () => void) {
 
   return {
     ready,
-    draw(ctx: CanvasRenderingContext2D, view: PlanetView, time: number, opacity: number, reducedMotion = false) {
+    draw(ctx: CanvasRenderingContext2D, view: PlanetView, time: number, opacity: number) {
       if (controller.signal.aborted || opacity <= 0) return
-      if (Object.keys(textures).length && readyAt === undefined) readyAt = time
-      const fade = reducedMotion ? 1 : clamp((time - (readyAt ?? time)) / 0.8)
       const source = sunPosition(view)
       const earth = planetPosition(earthBody.planet, view, time, earthBody.phase)
       const satellite = moonPosition(earth, time)
@@ -213,7 +210,7 @@ export function createPlanetScene(seed: number, onReady?: () => void) {
       entries.sort((a, b) => a.position.z - b.position.z)
 
       ctx.save()
-      ctx.globalAlpha = opacity * fade
+      ctx.globalAlpha = opacity
       for (const entry of entries) {
         const texture = textures[entry.name as keyof typeof textures]
         entry.sphere.draw(ctx, entry.position, source, earth, time, texture)

@@ -19,6 +19,7 @@ function failStartup() {
 
 function startApp() {
   cleanup()
+  if (document.documentElement.dataset.startup === 'error') return
   createRoot(document.getElementById('root')!, {
     onUncaughtError(error, errorInfo) {
       console.error(error, errorInfo)
